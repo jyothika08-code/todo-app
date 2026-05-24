@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>To-Do App</title>
+
+<style>
+
+/* ======================
+   BASE THEME (DARK)
+====================== */
+body{
+    font-family: Arial;
+    background:#0f172a;
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    margin:0;
+    transition:0.3s ease;
+}
+
+.container{
+    width:400px;
+    background:#1e293b;
+    padding:20px;
+    border-radius:12px;
+    position:relative;
+    transition:0.3s ease;
+}
+
+h1{
+    text-align:center;
+}
+
+/* INPUT */
+.input-box{
+    display:flex;
+    gap:10px;
+    margin-bottom:15px;
+}
+
+input{
+    flex:1;
+    padding:10px;
+    border:none;
+    border-radius:6px;
+    outline:none;
+}
+
+button{
+    padding:10px;
+    background:#38bdf8;
+    border:none;
+    cursor:pointer;
+    border-radius:6px;
+}
+
+/* FILTERS */
+.filters{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:15px;
+}
+
+.filter{
+    flex:1;
+    margin:3px;
+    background:#334155;
+    color:white;
+    border:none;
+    padding:8px;
+    cursor:pointer;
+}
+
+.filter.active{
+    background:#38bdf8;
+}
+
+/* TASK LIST */
+ul{
+    list-style:none;
+    padding:0;
+}
+
+li{
+    display:flex;
+    justify-content:space-between;
+    background:#334155;
+    padding:10px;
+    margin-bottom:10px;
+    border-radius:6px;
+}
+
+.completed{
+    text-decoration:line-through;
+    opacity:0.6;
+}
+
+/* THEME BUTTON */
+.theme-btn{
+    position:absolute;
+    top:10px;
+    right:10px;
+    background:#38bdf8;
+    border:none;
+    padding:6px 10px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+/* ======================
+   LIGHT MODE FIX (IMPORTANT)
+====================== */
+
+body.light-mode{
+    background:#f1f5f9;
+    color:#0f172a;
+}
+
+body.light-mode .container{
+    background:#ffffff;
+    color:#0f172a;
+}
+
+body.light-mode input{
+    background:#e2e8f0;
+    color:#0f172a;
+}
+
+body.light-mode .filters .filter{
+    background:#cbd5e1;
+    color:#0f172a;
+}
+
+body.light-mode li{
+    background:#e2e8f0;
+    color:#0f172a;
+}
+
+body.light-mode button{
+    color:white;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📝 My To-Do List</h1>
+
+<!-- THEME BUTTON -->
+<button id="themeToggle" class="theme-btn">🌙</button>
+
+<!-- INPUT -->
+<div class="input-box">
+
+    <input type="text" id="taskInput" placeholder="Enter task...">
+
+    <button id="addBtn">+</button>
+
+</div>
+
+<!-- FILTERS -->
+<div class="filters">
+
+    <button class="filter active" data-filter="all">All</button>
+    <button class="filter" data-filter="active">Active</button>
+    <button class="filter" data-filter="completed">Completed</button>
+
+</div>
+
+<!-- TASK LIST -->
+<ul id="taskList"></ul>
+
+</div>
+
+<script>
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+const taskInput = document.getElementById("taskInput");
+const addBtn = document.getElementById("addBtn");
+const taskList = document.getElementById("taskList");
+const themeToggle = document.getElementById("themeToggle");
+
+let currentFilter = "all";
+
+/* SAVE */
+function save(){
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+/* ADD TASK */
+addBtn.addEventListener("click", () => {
+
+    if(taskInput.value.trim() === "") return;
+
+    tasks.push({
+        id: Date.now(),
+        text: taskInput.value,
+        completed: false
+    });
+
+    taskInput.value = "";
+
+    save();
+    render();
+});
+
+/* CLICK EVENTS */
+taskList.addEventListener("click", (e) => {
+
+    const id = Number(e.target.dataset.id);
+
+    if(e.target.classList.contains("delete")){
+        tasks = tasks.filter(t => t.id !== id);
+    }
+
+    if(e.target.classList.contains("task-text")){
+        tasks = tasks.map(t =>
+            t.id === id ? {...t, completed:!t.completed} : t
+        );
+    }
+
+    save();
+    render();
+});
+
+/* FILTERS */
+document.querySelectorAll(".filter").forEach(btn => {
+    btn.addEventListener("click", () => {
+
+        document.querySelectorAll(".filter").forEach(b=>b.classList.remove("active"));
+        btn.classList.add("active");
+
+        currentFilter = btn.dataset.filter;
+        render();
+    });
+});
+
+/* THEME TOGGLE (FIXED) */
+themeToggle.addEventListener("click", () => {
+
+    document.body.classList.toggle("light-mode");
+
+    themeToggle.textContent =
+        document.body.classList.contains("light-mode")
+        ? "☀️"
+        : "🌙";
+});
+
+/* RENDER */
+function render(){
+
+    taskList.innerHTML = "";
+
+    let filtered = tasks;
+
+    if(currentFilter === "active"){
+        filtered = tasks.filter(t => !t.completed);
+    }
+
+    if(currentFilter === "completed"){
+        filtered = tasks.filter(t => t.completed);
+    }
+
+    filtered.forEach(task => {
+
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+            <span class="task-text ${task.completed ? "completed":""}" data-id="${task.id}">
+                ${task.text}
+            </span>
+
+            <button class="delete" data-id="${task.id}">❌</button>
+        `;
+
+        taskList.appendChild(li);
+    });
+}
+
+render();
+
+</script>
+
+</body>
+</html>
